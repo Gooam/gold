@@ -1164,6 +1164,10 @@ function toggleLandscapeChart() {
     selectedCandleIdx = -1;
     setTimeout(function() { renderCandleChart(true); }, 50);
 }
+function estimateLabelWidthPx(labelText, isBold) {
+    var str = String(labelText || '');
+    return Math.max(24, str.length * (isBold ? 7.2 : 6.6) + 12);
+}
 function renderCandleChart(scrollToLatest) {
     if (scrollToLatest === undefined) scrollToLatest = false;
     var canvas = document.getElementById('candleCanvas');
@@ -1228,10 +1232,9 @@ function renderCandleChart(scrollToLatest) {
     }
     if (!isFinite(minPrice) || !isFinite(maxPrice)) { minPrice = 550000; maxPrice = 700000; }
 
-    var rawRange = Math.max(10000, maxPrice - minPrice);
-    var stepUnit = rawRange <= 40000 ? 5000 : (rawRange <= 100000 ? 10000 : 20000);
-    var yMin = Math.floor((minPrice - stepUnit * 0.8) / stepUnit) * stepUnit;
-    var yMax = Math.ceil((maxPrice + stepUnit * 0.8) / stepUnit) * stepUnit;
+    var stepUnit = 10000;
+    var yMin = Math.floor((minPrice - stepUnit * 0.5) / stepUnit) * stepUnit;
+    var yMax = Math.ceil((maxPrice + stepUnit * 0.5) / stepUnit) * stepUnit;
     var yRange = Math.max(stepUnit, yMax - yMin);
 
     function priceToY(price) {
@@ -1252,9 +1255,6 @@ function renderCandleChart(scrollToLatest) {
         ctx.lineTo(plotX + plotW, y);
         ctx.stroke();
     }
-
-    var minLabelGapPx = 38;
-    var lastDrawnLabelX = -999;
 
     if (!isLineChartMode) {
         var bodyW = Math.max(3, Math.min(28, candleStepPx * 0.62));
@@ -1306,6 +1306,7 @@ function renderCandleChart(scrollToLatest) {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    var drawnBoxes = [];
     var prevDrawnDayKey = '';
     for (var k = startIdx; k <= endIdx; k++) {
         var lblItem = isLineChartMode ? lineSeriesPoints[k] : dailyCandles[k];
@@ -1315,11 +1316,27 @@ function renderCandleChart(scrollToLatest) {
         var isSelected = k === selectedCandleIdx;
         var dayKey = lblItem.ym + '-' + lblItem.day;
         if (isLineChartMode && dayKey === prevDrawnDayKey && !isSelected) continue;
-        if (isSelected || isMonthStart || (lblCenterX - lastDrawnLabelX >= minLabelGapPx)) {
+
+        var isBold = isSelected || isMonthStart;
+        var halfW = estimateLabelWidthPx(lblItem.shortLabel, isBold) / 2;
+        var leftEdge = lblCenterX - halfW;
+        var rightEdge = lblCenterX + halfW;
+
+        var overlaps = false;
+        for (var bIdx = 0; bIdx < drawnBoxes.length; bIdx++) {
+            var box = drawnBoxes[bIdx];
+            if (!(rightEdge + 4 < box.left || leftEdge - 4 > box.right)) {
+                overlaps = true;
+                break;
+            }
+        }
+        if (rightEdge > plotX + plotW - 2) overlaps = true;
+
+        if (!overlaps) {
             ctx.fillStyle = isSelected ? '#d97706' : (isMonthStart ? '#2563eb' : '#334155');
-            ctx.font = (isSelected || isMonthStart) ? 'bold 10px sans-serif' : '10px sans-serif';
+            ctx.font = isBold ? 'bold 10px sans-serif' : '10px sans-serif';
             ctx.fillText(lblItem.shortLabel, lblCenterX, plotY + plotH + bottomAxisH / 2 + 1);
-            lastDrawnLabelX = lblCenterX;
+            drawnBoxes.push({ left: leftEdge, right: rightEdge });
             prevDrawnDayKey = dayKey;
         }
     }
@@ -1337,9 +1354,14 @@ function renderCandleChart(scrollToLatest) {
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    for (var p2 = yMin; p2 <= yMax; p2 += stepUnit) {
+    var maxAxisLabels = Math.max(4, Math.floor(plotH / 18));
+    var totalSteps = Math.max(1, Math.round((yMax - yMin) / stepUnit));
+    var axisStride = Math.max(1, Math.ceil(totalSteps / maxAxisLabels));
+    for (var sIdx = 0; sIdx <= totalSteps; sIdx += axisStride) {
+        var p2 = yMin + sIdx * stepUnit;
+        if (p2 > yMax) break;
         var y2 = priceToY(p2);
-        if (y2 >= plotY - 4 && y2 <= plotY + plotH + 4) {
+        if (y2 >= plotY - 2 && y2 <= plotY + plotH + 2) {
             ctx.fillText(Number(p2).toLocaleString(), leftAxisW - 6, y2);
         }
     }
