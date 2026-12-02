@@ -1446,16 +1446,16 @@ function renderCandleChart(scrollToLatest) {
     }
 
     if (crosshairState.active && chPriceText) {
-        var priceBadgeW = leftAxisW - 6;
+        ctx.font = 'bold 10.5px sans-serif';
+        var priceBadgeW = Math.max(54, ctx.measureText(chPriceText).width + 14);
         var priceBadgeH = 18;
-        var priceBadgeX = 3;
-        var priceBadgeY = Math.min(plotY + plotH - priceBadgeH, Math.max(plotY, chLineY - priceBadgeH / 2));
+        var priceBadgeX = plotX + 6;
+        var priceBadgeY = Math.min(plotY + plotH - priceBadgeH - 2, Math.max(plotY + 2, Math.round(chLineY) + 3));
         drawRoundedBadge(ctx, priceBadgeX, priceBadgeY, priceBadgeW, priceBadgeH, 4, '#0f172a', '#475569');
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'right';
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(chPriceText, leftAxisW - 7, priceBadgeY + priceBadgeH / 2 + 0.5);
+        ctx.fillText(chPriceText, priceBadgeX + priceBadgeW / 2, priceBadgeY + priceBadgeH / 2 + 0.5);
     }
 }
 function renderLineGapSeries(ctx, startIdx, endIdx, plotX, plotY, plotH, priceToY) {
