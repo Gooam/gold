@@ -1449,8 +1449,8 @@ function renderCandleChart(scrollToLatest) {
         ctx.font = 'bold 10.5px sans-serif';
         var priceBadgeW = Math.max(54, ctx.measureText(chPriceText).width + 14);
         var priceBadgeH = 18;
-        var priceBadgeX = plotX + 6;
-        var priceBadgeY = Math.min(plotY + plotH - priceBadgeH - 2, Math.max(plotY + 2, Math.round(chLineY) + 3));
+        var priceBadgeX = Math.max(plotX + 4, plotX + plotW - priceBadgeW - 14);
+        var priceBadgeY = Math.min(plotY + plotH - priceBadgeH - 2, Math.max(plotY + 2, Math.round(chLineY) - priceBadgeH / 2));
         drawRoundedBadge(ctx, priceBadgeX, priceBadgeY, priceBadgeW, priceBadgeH, 4, '#0f172a', '#475569');
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
